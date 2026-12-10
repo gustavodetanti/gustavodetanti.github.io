@@ -1,4 +1,4 @@
-(()=>{var E="image_f68471f9.jpg",r=document.querySelector("#canvas"),e=r.getContext("webgl",{alpha:!1,antialias:!0});if(!e)throw new Error("WebGL no disponible");var T=`
+(()=>{var E="image_f68471f9.jpg",r=document.querySelector("#canvas"),e=r.getContext("webgl",{alpha:!1,antialias:!1});if(!e)throw new Error("WebGL no disponible");var T=`
 
 attribute vec2 position;
 attribute vec2 uv;
