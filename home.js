@@ -1,25 +1,4 @@
-
-const imageOriginal='image_f68471f9.jpg';
-// ==========================================
-// WEBGL
-// ==========================================
-
-const canvas = document.querySelector("#canvas");
-
-const gl = canvas.getContext("webgl", {
-    alpha: false,
-    antialias: true
-});
-
-if (!gl) {
-    throw new Error("WebGL no disponible");
-}
-
-// ==========================================
-// VERTEX SHADER
-// ==========================================
-
-const vertexShader = `
+(()=>{var E="image_f68471f9.jpg",r=document.querySelector("#canvas"),e=r.getContext("webgl",{alpha:!1,antialias:!0});if(!e)throw new Error("WebGL no disponible");var T=`
 
 attribute vec2 position;
 attribute vec2 uv;
@@ -33,13 +12,7 @@ void main() {
     gl_Position = vec4(position, 0.0, 1.0);
 }
 
-`;
-
-// ==========================================
-// FRAGMENT SHADER
-// ==========================================
-
-const fragmentShader = `
+`,g=`
 
 precision highp float;
 
@@ -173,7 +146,7 @@ void main() {
         t * 0.85
     );
 
-    // Segunda capa de deformación
+    // Segunda capa de deformaci\xF3n
     float detailX = fbm(
         p * 1.8 + vec2(12.4, 3.7),
         t * 1.3
@@ -184,7 +157,7 @@ void main() {
         t * 0.7
     );
 
-    // Composición de campos
+    // Composici\xF3n de campos
     vec2 displacement;
 
     displacement.x = nx * 0.75 + detailX * 0.25;
@@ -194,276 +167,10 @@ void main() {
     // Desplazamiento final
     uv += displacement * intensity;
 
-    // Límites de textura
+    // L\xEDmites de textura
     uv = clamp(uv, 0.001, 0.999);
 
     gl_FragColor = texture2D(image, uv);
 }
 
-`;
-
-// ==========================================
-// COMPILAR SHADERS
-// ==========================================
-
-function createShader(type, source) {
-
-    const shader = gl.createShader(type);
-
-    gl.shaderSource(shader, source);
-
-    gl.compileShader(shader);
-
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-
-        throw new Error(
-            gl.getShaderInfoLog(shader)
-        );
-    }
-
-    return shader;
-}
-
-const program = gl.createProgram();
-
-gl.attachShader(
-    program,
-    createShader(gl.VERTEX_SHADER, vertexShader)
-);
-
-gl.attachShader(
-    program,
-    createShader(gl.FRAGMENT_SHADER, fragmentShader)
-);
-
-gl.linkProgram(program);
-
-if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    throw new Error(gl.getProgramInfoLog(program));
-}
-
-gl.useProgram(program);
-
-
-// ==========================================
-// GEOMETRÍA
-// ==========================================
-
-const vertices = new Float32Array([
-
-    -1, -1,  0, 0,
-     1, -1,  1, 0,
-    -1,  1,  0, 1,
-
-    -1,  1,  0, 1,
-     1, -1,  1, 0,
-     1,  1,  1, 1
-
-]);
-
-const buffer = gl.createBuffer();
-
-gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-
-gl.bufferData(
-    gl.ARRAY_BUFFER,
-    vertices,
-    gl.STATIC_DRAW
-);
-
-const position = gl.getAttribLocation(
-    program, "position"
-);
-
-const uv = gl.getAttribLocation(
-    program, "uv"
-);
-
-gl.enableVertexAttribArray(position);
-gl.enableVertexAttribArray(uv);
-
-gl.vertexAttribPointer(
-    position, 2, gl.FLOAT, false, 16, 0
-);
-
-gl.vertexAttribPointer(
-    uv, 2, gl.FLOAT, false, 16, 8
-);
-
-
-// ==========================================
-// TEXTURA
-// ==========================================
-
-const texture = gl.createTexture();
-
-gl.activeTexture(gl.TEXTURE0);
-
-gl.bindTexture(gl.TEXTURE_2D, texture);
-
-gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_WRAP_S,
-    gl.CLAMP_TO_EDGE
-);
-
-gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_WRAP_T,
-    gl.CLAMP_TO_EDGE
-);
-
-gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_MIN_FILTER,
-    gl.LINEAR
-);
-
-gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_MAG_FILTER,
-    gl.LINEAR
-);
-
-gl.uniform1i(
-    gl.getUniformLocation(program, "image"),
-    0
-);
-
-
-// ==========================================
-// CARGAR IMAGEN
-// ==========================================
-
-const img = new Image();
-
-function loadImage(image) {
-
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-
-    gl.pixelStorei(
-        gl.UNPACK_FLIP_Y_WEBGL,
-        true
-    );
-
-    gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        image
-    );
-
-    gl.viewport(
-        0, 0,
-        canvas.width,
-        canvas.height
-    );
-}
-
-img.onload = () => loadImage(img);
-
-img.src=imageOriginal;
-
-
-// Imagen inicial opcional
-// img.src = "imagen.jpg";
-
- 
-// ==========================================
-// UNIFORMS
-// ==========================================
-
-const names = [
-    "time",
-    "intensity",
-    "scale",
-    "speed",
-    "octaves",
-    "persistence",
-    "lacunarity"
-];
-
-const uniforms = {};
-
-names.forEach(name => {
-
-    uniforms[name] = gl.getUniformLocation(
-        program, name
-    );
-});
-
-
-// ==========================================
-// CONTROLES
-// ==========================================
-
-const defaults = {
-
-    intensity: 0.2,
-    scale: 1.9,
-    speed: 2.26,
-    octaves: 3,
-    persistence: 0.4,
-    lacunarity: 1.8
-
-};
-
-const controls = { ...defaults };
-
- 
-
-
-// ==========================================
-// ANIMACIÓN
-// ==========================================
-
-let playing = true;
-
-let elapsed = 0;
-let lastTime = 0;
-
-function render(timestamp) {
-
-    requestAnimationFrame(render);
-
-    if (!playing) {
-        lastTime = timestamp;
-        return;
-    }
-
-    const delta = lastTime
-        ? Math.min((timestamp - lastTime) / 1000, 0.05)
-        : 0;
-
-    lastTime = timestamp;
-
-    elapsed += delta;
-
-    gl.useProgram(program);
-
-    gl.uniform1f(uniforms.time, elapsed);
-
-    Object.keys(controls).forEach(name => {
-
-        gl.uniform1f(
-            uniforms[name],
-            controls[name]
-        );
-    });
-
-    gl.drawArrays(
-        gl.TRIANGLES,
-        0,
-        6
-    );
-}
-
-requestAnimationFrame(render);
-
- 
- 
+`;function l(t,n){let i=e.createShader(t);if(e.shaderSource(i,n),e.compileShader(i),!e.getShaderParameter(i,e.COMPILE_STATUS))throw new Error(e.getShaderInfoLog(i));return i}var a=e.createProgram();e.attachShader(a,l(e.VERTEX_SHADER,T));e.attachShader(a,l(e.FRAGMENT_SHADER,g));e.linkProgram(a);if(!e.getProgramParameter(a,e.LINK_STATUS))throw new Error(e.getProgramInfoLog(a));e.useProgram(a);var A=new Float32Array([-1,-1,0,0,1,-1,1,0,-1,1,0,1,-1,1,0,1,1,-1,1,0,1,1,1,1]),h=e.createBuffer();e.bindBuffer(e.ARRAY_BUFFER,h);e.bufferData(e.ARRAY_BUFFER,A,e.STATIC_DRAW);var f=e.getAttribLocation(a,"position"),v=e.getAttribLocation(a,"uv");e.enableVertexAttribArray(f);e.enableVertexAttribArray(v);e.vertexAttribPointer(f,2,e.FLOAT,!1,16,0);e.vertexAttribPointer(v,2,e.FLOAT,!1,16,8);var u=e.createTexture();e.activeTexture(e.TEXTURE0);e.bindTexture(e.TEXTURE_2D,u);e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.CLAMP_TO_EDGE);e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.CLAMP_TO_EDGE);e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.LINEAR);e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAG_FILTER,e.LINEAR);e.uniform1i(e.getUniformLocation(a,"image"),0);var c=new Image;function R(t){r.width=t.naturalWidth,r.height=t.naturalHeight,e.bindTexture(e.TEXTURE_2D,u),e.pixelStorei(e.UNPACK_FLIP_Y_WEBGL,!0),e.texImage2D(e.TEXTURE_2D,0,e.RGBA,e.RGBA,e.UNSIGNED_BYTE,t),e.viewport(0,0,r.width,r.height)}c.onload=()=>R(c);c.src=E;var _=["time","intensity","scale","speed","octaves","persistence","lacunarity"],s={};_.forEach(t=>{s[t]=e.getUniformLocation(a,t)});var b={intensity:.2,scale:1.9,speed:2.26,octaves:3,persistence:.4,lacunarity:1.8},m={...b},x=!0,d=0,o=0;function p(t){if(requestAnimationFrame(p),!x){o=t;return}let n=o?Math.min((t-o)/1e3,.05):0;o=t,d+=n,e.useProgram(a),e.uniform1f(s.time,d),Object.keys(m).forEach(i=>{e.uniform1f(s[i],m[i])}),e.drawArrays(e.TRIANGLES,0,6)}requestAnimationFrame(p);})();
